@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fixitnow - Result</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        h1 a {
+            text-decoration: none;
+            background: linear-gradient(135deg, #58a6ff, #3fb950);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .success-banner {
+            background: #1b3a2d;
+            border: 1px solid #3fb950;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        .success-banner h2 { color: #3fb950; margin-bottom: 0.5rem; }
+        .success-banner a {
+            color: #58a6ff;
+            font-size: 1.2rem;
+            text-decoration: none;
+        }
+        .success-banner a:hover { text-decoration: underline; }
+        .error-banner {
+            background: #3d1d24;
+            border: 1px solid #f85149;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .error-banner h2 { color: #f85149; margin-bottom: 0.5rem; }
+        .section {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .section h3 {
+            color: #58a6ff;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #30363d;
+        }
+        .meta { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+        .meta-item {
+            background: #0d1117;
+            padding: 0.5rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        .meta-item strong { color: #8b949e; }
+        pre {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 4px;
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            margin: 0.5rem 0;
+        }
+        .diff-add { color: #3fb950; }
+        .diff-remove { color: #f85149; }
+        .confidence {
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 1rem;
+        }
+        .confidence.high { color: #3fb950; }
+        .confidence.medium { color: #d29922; }
+        .confidence.low { color: #f85149; }
+        ul { padding-left: 1.5rem; }
+        li { margin-bottom: 0.5rem; }
+        .back-link {
+            display: inline-block;
+            margin-top: 1rem;
+            color: #58a6ff;
+            text-decoration: none;
+        }
+        .back-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="/">fixitnow</a></h1>
+
+        {% if success and pr %}
+        <div class="success-banner">
+            <h2>PR Created Successfully</h2>
+            <a href="{{ pr.pr_url }}" target="_blank">{{ pr.pr_url }}</a>
+            <div style="margin-top: 0.75rem; color: #8b949e;">
+                Branch: <code>{{ pr.branch }}</code> |
+                Files changed: {{ pr.files_changed }} |
+                PR #{{ pr.pr_number }}
+            </div>
+        </div>
+        {% elif error %}
+        <div class="error-banner">
+            <h2>Could Not Create Fix</h2>
+            <p>{{ error }}</p>
+        </div>
+        {% endif %}
+
+        {% if parsed %}
+        <div class="section">
+            <h3>Error Analysis</h3>
+            <div class="meta">
+                <div class="meta-item"><strong>Language:</strong> {{ parsed.language }}</div>
+                <div class="meta-item"><strong>Type:</strong> {{ parsed.error_type }}</div>
+                {% if parsed.file %}
+                <div class="meta-item"><strong>File:</strong> {{ parsed.file }}</div>
+                {% endif %}
+                {% if parsed.line %}
+                <div class="meta-item"><strong>Line:</strong> {{ parsed.line }}</div>
+                {% endif %}
+            </div>
+            <p><strong>Message:</strong> {{ parsed.error_message }}</p>
+
+            {% if parsed.stack_trace %}
+            <details style="margin-top: 1rem;">
+                <summary style="cursor: pointer; color: #58a6ff;">Stack Trace ({{ parsed.stack_trace|length }} frames)</summary>
+                <pre>{% for frame in parsed.stack_trace %}{{ frame.file }}:{{ frame.line }}{% if frame.function %} in {{ frame.function }}{% endif %}
+{% endfor %}</pre>
+            </details>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if fix %}
+        <div class="section">
+            <h3>Fix Explanation</h3>
+            <p>{{ fix.explanation }}</p>
+        </div>
+
+        <div class="section">
+            <h3>What Was Changed</h3>
+            <p>{{ fix.fix_description }}</p>
+
+            {% for change in fix.changes %}
+            <div style="margin-top: 1rem;">
+                <strong>{{ change.file }}</strong>
+                {% if change.diff %}
+                <pre>{% for line in change.diff.split('\n') %}{% if line.startswith('+') %}<span class="diff-add">{{ line }}</span>
+{% elif line.startswith('-') %}<span class="diff-remove">{{ line }}</span>
+{% else %}{{ line }}
+{% endif %}{% endfor %}</pre>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if fix.confidence is defined %}
+        <div class="section">
+            <h3>Confidence</h3>
+            {% set pct = (fix.confidence * 100)|int %}
+            <div class="confidence {% if fix.confidence >= 0.7 %}high{% elif fix.confidence >= 0.4 %}medium{% else %}low{% endif %}">
+                {{ pct }}%
+            </div>
+            {% if fix.confidence < 0.5 %}
+            <p style="text-align: center; color: #d29922;">Low confidence - please review carefully before merging</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if fix.test_suggestions %}
+        <div class="section">
+            <h3>Suggested Tests</h3>
+            <ul>
+            {% for test in fix.test_suggestions %}
+                <li>{{ test }}</li>
+            {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        {% if traceback %}
+        <details class="section">
+            <summary style="cursor: pointer; color: #f85149;">Debug Traceback</summary>
+            <pre>{{ traceback }}</pre>
+        </details>
+        {% endif %}
+
+        <a class="back-link" href="/">&larr; Fix another error</a>
+    </div>
+</body>
+</html>

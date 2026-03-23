@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fixitnow - Paste Error, Get PR</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+        }
+        .container { max-width: 800px; margin: 0 auto; padding: 2rem; }
+        h1 {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #58a6ff, #3fb950);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .tagline {
+            text-align: center;
+            color: #8b949e;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+        .form-group { margin-bottom: 1.5rem; }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #c9d1d9;
+        }
+        textarea, input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            background: #161b22;
+            color: #c9d1d9;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 0.9rem;
+        }
+        textarea { min-height: 250px; resize: vertical; }
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88,166,255,0.15);
+        }
+        .row { display: flex; gap: 1rem; }
+        .row .form-group { flex: 1; }
+        button {
+            width: 100%;
+            padding: 0.85rem;
+            background: linear-gradient(135deg, #238636, #2ea043);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        .errors {
+            background: #3d1d24;
+            border: 1px solid #f85149;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .errors li { color: #f85149; margin-left: 1rem; }
+        .note {
+            font-size: 0.8rem;
+            color: #8b949e;
+            margin-top: 0.3rem;
+        }
+        .steps {
+            display: flex;
+            justify-content: space-around;
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: #161b22;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+        }
+        .step { text-align: center; }
+        .step-num {
+            display: inline-block;
+            width: 32px; height: 32px;
+            line-height: 32px;
+            border-radius: 50%;
+            background: #238636;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .step-label { font-size: 0.85rem; color: #8b949e; }
+        .arrow { color: #30363d; font-size: 1.5rem; line-height: 32px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>fixitnow</h1>
+        <p class="tagline">Paste your error log. Get an automatic fix PR.</p>
+
+        <div class="steps">
+            <div class="step">
+                <div class="step-num">1</div>
+                <div class="step-label">Paste error</div>
+            </div>
+            <div class="arrow">&#8594;</div>
+            <div class="step">
+                <div class="step-num">2</div>
+                <div class="step-label">AI analyzes</div>
+            </div>
+            <div class="arrow">&#8594;</div>
+            <div class="step">
+                <div class="step-num">3</div>
+                <div class="step-label">PR created</div>
+            </div>
+        </div>
+
+        {% if errors %}
+        <div class="errors">
+            <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="/fix">
+            <div class="form-group">
+                <label for="error_log">Error Log / Stack Trace</label>
+                <textarea id="error_log" name="error_log" placeholder="Paste your error log here...
+
+Example:
+Traceback (most recent call last):
+  File &quot;app.py&quot;, line 42, in handler
+    result = process(data)
+TypeError: process() missing 1 required argument: 'config'">{{ error_log or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="repo_url">GitHub Repository URL</label>
+                <input type="text" id="repo_url" name="repo_url"
+                       placeholder="https://github.com/owner/repo"
+                       value="{{ repo_url or '' }}">
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label for="model">AI Model</label>
+                    <select id="model" name="model">
+                        <option value="gpt-4o-mini">GPT-4o Mini (fast)</option>
+                        <option value="gpt-4o">GPT-4o (best)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="github_token">GitHub Token</label>
+                    <input type="password" id="github_token" name="github_token"
+                           placeholder="ghp_... (or set GITHUB_TOKEN env)">
+                    <div class="note">Needs repo scope. Leave blank if set in .env</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="openai_key">OpenAI API Key</label>
+                <input type="password" id="openai_key" name="openai_key"
+                       placeholder="sk-... (or set OPENAI_API_KEY env)">
+                <div class="note">Leave blank if set in .env</div>
+            </div>
+
+            <button type="submit">Fix It Now</button>
+        </form>
+    </div>
+</body>
+</html>
