@@ -1,5 +1,8 @@
 # fixitnow
 
+[![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-blue?logo=anthropic&logoColor=white)](https://claude.ai/code)
+
+
 Paste your error log. Get an automatic fix PR on your repo.
 
 ```bash
